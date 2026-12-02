@@ -42,7 +42,7 @@ footer{text-align:center;color:var(--muted);padding:24px;font-size:12px}
 <button class="tile" onclick="showStudent()"><h3>📝 Exam Mode</h3><span class="small">वेळ मर्यादेसह परीक्षा द्या.</span></button>
 <button class="tile" onclick="showAdminLogin()"><h3>⚙️ Admin Panel</h3><span class="small">विषय आणि प्रश्न व्यवस्थापित करा.</span></button>
 </div>
-<div class="notice">टीप: ही पहिली स्थानिक आवृत्ती आहे. माहिती या ब्राउजरमध्ये सेव्ह होते; दुसऱ्या संगणकावर आपोआप दिसणार नाही.</div>
+<div class="notice">प्रश्न व Topics GitHub वर सेव्ह होतील. विद्यार्थ्यांचे निकाल या ब्राउजरमध्येच राहतील.</div>
 </section>
 
 <section id="student" class="card hidden">
@@ -74,6 +74,15 @@ footer{text-align:center;color:var(--muted);padding:24px;font-size:12px}
 
 <section id="admin" class="card hidden">
 <div class="row"><h2>Admin Panel</h2><button class="secondary" onclick="changePin()">Change PIN</button></div>
+  <div class="notice">GitHub Sync: प्रश्न सर्व विद्यार्थ्यांना दिसण्यासाठी GitHub वर पाठवा.</div>
+  <label>Sync Key (Apps Script मधील MCQ_ADMIN_KEY)</label>
+  <input id="syncKey" type="password" placeholder="तुमची Sync Key येथे टाका">
+  <button class="secondary" onclick="syncGitHub()">GitHub वर प्रश्न सेव्ह करा</button>
+  <p id="syncStatus" class="small"></p>
+  <iframe name="githubSyncFrame" id="githubSyncFrame" style="display:none"></iframe>
+  <form id="githubSyncForm" method="POST" target="githubSyncFrame" action="https://script.google.com/macros/s/AKfycbyafwdVlkVr_fhTGYtkpGNOqtkrFGN1PdOZm_I30Pz56ZkwpRnlX8Ft896isXSkEpTR/exec" style="display:none">
+    <input name="key"><textarea name="payload"></textarea>
+  </form>
 <div class="grid">
 <div><label>नवीन Topic / Set</label><input id="newTopic" placeholder="उदा. MS-CIT Set 1"><button style="margin-top:8px" onclick="addTopic()">Add Topic</button></div>
 <div><label>Exam वेळ (मिनिटे)</label><input id="examMinutes" type="number" min="1" value="30"><p class="small">सर्व Exam Mode टेस्टसाठी वेळ.</p></div>
@@ -96,6 +105,7 @@ footer{text-align:center;color:var(--muted);padding:24px;font-size:12px}
 <footer>© Haval’s Computer Education | Online Test Portal</footer>
 <script>
 const KEY='haval_test_portal_v1';
+const REMOTE_JSON='https://raw.githubusercontent.com/sunitah89/MCQlive/main/questions.json';
 const starter={pin:'1234',minutes:30,topics:[{id:'demo',name:'Demo – Computer Basics'}],questions:[
 {id:1,topic:'demo',text:'CPU चे पूर्ण नाव काय आहे?',options:['Central Processing Unit','Computer Personal Unit','Central Program Utility','Control Processing User'],correct:0,explanation:'CPU म्हणजे Central Processing Unit.'},
 {id:2,topic:'demo',text:'खालीलपैकी Input Device कोणते?',options:['Monitor','Printer','Keyboard','Speaker'],correct:2,explanation:'Keyboard द्वारे संगणकात माहिती दिली जाते.'},
@@ -104,6 +114,29 @@ const starter={pin:'1234',minutes:30,topics:[{id:'demo',name:'Demo – Computer 
 let db=load(),active=[],answers={},index=0,mode='practice',student='',remaining=0,tick=null,locked={};
 function load(){try{return JSON.parse(localStorage.getItem(KEY))||structuredClone(starter)}catch(e){return JSON.parse(JSON.stringify(starter))}}
 function save(){localStorage.setItem(KEY,JSON.stringify(db))}
+async function loadRemoteQuestions(){
+  try{
+    const r=await fetch(REMOTE_JSON+'?v='+Date.now());
+    if(!r.ok)return;
+    const remote=await r.json();
+    if(remote && Array.isArray(remote.topics) && Array.isArray(remote.questions)){
+      db.topics=remote.topics; db.questions=remote.questions;
+      if(Number(remote.minutes)>0) db.minutes=Number(remote.minutes);
+      save(); fillTopics();
+    }
+  }catch(err){console.log('Remote questions not available yet',err)}
+}
+function syncGitHubIfKey(){if(el('syncKey')&&el('syncKey').value.trim())syncGitHub()}\nfunction syncGitHub(){
+  const key=el('syncKey').value.trim();
+  if(!key){alert('Sync Key टाका.');return}
+  const payload={minutes:Number(el('examMinutes').value)||db.minutes,topics:db.topics,questions:db.questions};
+  const form=el('githubSyncForm');
+  form.elements.key.value=key;
+  form.elements.payload.value=JSON.stringify(payload);
+  el('syncStatus').textContent='GitHub वर पाठवत आहे...';
+  form.submit();
+  setTimeout(()=>{el('syncStatus').textContent='Request पाठवली. GitHub Repository मध्ये questions.json तपासा. फाईल दिसेपर्यंत यशस्वी झाले असे समजू नका.';},2500);
+}
 function el(id){return document.getElementById(id)}
 function hideAll(){['home','student','adminLogin','admin'].forEach(x=>el(x).classList.add('hidden'))}
 function showHome(){hideAll();el('home').classList.remove('hidden')}
@@ -113,7 +146,7 @@ function fillTopics(){el('topicSelect').innerHTML=db.topics.map(t=>`<option valu
 function adminLogin(){if(el('adminPin').value===db.pin){hideAll();el('admin').classList.remove('hidden');renderAdmin()}else el('loginMsg').textContent='PIN चुकीचा आहे.'}
 function changePin(){let p=prompt('नवीन Admin PIN (किमान 4 अक्षरे/अंक):');if(p&&p.length>=4){db.pin=p;save();alert('PIN बदलला.')}else if(p)alert('PIN किमान 4 अक्षरांचा असावा.')}
 function addTopic(){let n=el('newTopic').value.trim();if(!n)return alert('Topic चे नाव लिहा.');db.topics.push({id:'t'+Date.now(),name:n});el('newTopic').value='';save();renderAdmin()}
-function addQuestion(){let topic=el('adminTopic').value,text=el('qText').value.trim(),opts=[0,1,2,3].map(i=>el('opt'+i).value.trim());if(!topic||!text||opts.some(x=>!x))return alert('प्रश्न आणि चारही पर्याय भरा.');db.questions.push({id:Date.now(),topic,text,options:opts,correct:Number(el('correct').value),explanation:el('explanation').value.trim()});['qText','opt0','opt1','opt2','opt3','explanation'].forEach(x=>el(x).value='');save();renderAdmin();alert('प्रश्न सेव्ह झाला.')}
+function addQuestion(){let topic=el('adminTopic').value,text=el('qText').value.trim(),opts=[0,1,2,3].map(i=>el('opt'+i).value.trim());if(!topic||!text||opts.some(x=>!x))return alert('प्रश्न आणि चारही पर्याय भरा.');db.questions.push({id:Date.now(),topic,text,options:opts,correct:Number(el('correct').value),explanation:el('explanation').value.trim()});['qText','opt0','opt1','opt2','opt3','explanation'].forEach(x=>el(x).value='');save();renderAdmin();syncGitHubIfKey();alert('प्रश्न स्थानिकरीत्या सेव्ह झाला. GitHub Sync साठी बटण दाबा.')}
 function renderAdmin(){fillTopics();el('examMinutes').value=db.minutes;el('questionList').innerHTML=db.topics.map(t=>{let qs=db.questions.filter(q=>q.topic===t.id);return `<div class="card"><b>${esc(t.name)}</b> — ${qs.length} प्रश्न <button class="danger" onclick="deleteTopic('${t.id}')">Delete Topic</button><ol>${qs.map(q=>`<li>${esc(q.text)} <button class="secondary" onclick="deleteQuestion(${q.id})">Delete</button></li>`).join('')}</ol></div>`}).join('');el('resultsList').innerHTML=db.results.length?`<table><tr><th>विद्यार्थी</th><th>Topic</th><th>Mode</th><th>गुण</th><th>दिनांक</th></tr>${db.results.slice().reverse().map(r=>`<tr><td>${esc(r.student)}</td><td>${esc(r.topic)}</td><td>${r.mode}</td><td>${r.score}/${r.total}</td><td>${esc(r.date)}</td></tr>`).join('')}</table>`:'अजून निकाल उपलब्ध नाहीत.'}
 function deleteQuestion(id){if(confirm('हा प्रश्न Delete करायचा?')){db.questions=db.questions.filter(q=>q.id!==id);save();renderAdmin()}}
 function deleteTopic(id){if(!confirm('हा Topic आणि त्यातील प्रश्न Delete करायचे?'))return;db.topics=db.topics.filter(t=>t.id!==id);db.questions=db.questions.filter(q=>q.topic!==id);save();renderAdmin()}
@@ -127,6 +160,6 @@ function exportData(){let blob=new Blob([JSON.stringify(db,null,2)],{type:'appli
 function importData(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let d=JSON.parse(r.result);if(!d.topics||!d.questions||!d.results)throw 0;db=d;save();renderAdmin();alert('Backup Import झाला.')}catch(x){alert('ही योग्य Backup JSON फाइल नाही.')}};r.readAsText(f)}
 function resetData(){if(confirm('सर्व प्रश्न, Topics आणि निकाल Delete होतील. खात्री आहे?')){db=JSON.parse(JSON.stringify(starter));save();renderAdmin()}}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-fillTopics();showHome();
+fillTopics();showHome();loadRemoteQuestions();
 </script>
 </body></html>

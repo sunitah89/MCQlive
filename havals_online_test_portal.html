@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="mr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Haval's Computer Education | Online Test Portal</title>
+<style>
+:root{--navy:#173b65;--blue:#1769aa;--pale:#eef5fc;--ink:#172536;--muted:#64748b;--line:#d9e2ec;--green:#16834a;--red:#bd3434}
+*{box-sizing:border-box}body{margin:0;font-family:Arial,"Noto Sans Devanagari",sans-serif;background:#f3f6fa;color:var(--ink)}
+header{background:var(--navy);color:white;padding:22px 16px;text-align:center}header h1{font-size:clamp(21px,4vw,30px);margin:0 0 7px}header p{margin:0;color:#d9e9f8}
+nav{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;background:white;padding:12px;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+button,.btn{border:0;border-radius:9px;padding:11px 15px;background:var(--blue);color:white;font-weight:700;cursor:pointer;font-size:14px}
+button.secondary{background:#e8eef5;color:var(--navy)}button.danger{background:#b83232}button:disabled{opacity:.5;cursor:not-allowed}
+main{max-width:1000px;margin:22px auto;padding:0 14px}.card{background:white;border:1px solid var(--line);border-radius:14px;padding:20px;margin:14px 0;box-shadow:0 3px 14px #173b650b}
+h2{margin:0 0 14px;color:var(--navy)}h3{color:var(--navy);margin:8px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}.tile{padding:20px;border:1px solid var(--line);border-radius:12px;background:#fbfdff;text-align:left}
+label{display:block;font-weight:700;margin:12px 0 6px}input,select,textarea{width:100%;padding:11px;border:1px solid #bdcbd9;border-radius:8px;font:inherit;background:white}textarea{min-height:75px;resize:vertical}
+.small{font-size:13px;color:var(--muted)}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.row>*{flex:1}
+.option{display:block;width:100%;text-align:left;background:white;color:var(--ink);border:1px solid var(--line);margin:8px 0;font-weight:500}
+.option.selected{border:2px solid var(--blue);background:var(--pale)}.option.correct{border:2px solid var(--green);background:#effaf3}.option.wrong{border:2px solid var(--red);background:#fff2f2}
+.hidden{display:none!important}.pill{display:inline-block;background:#e9f2fc;color:var(--navy);padding:5px 9px;border-radius:30px;font-size:12px;font-weight:700}
+.notice{padding:12px;border-radius:9px;background:#fff8e6;color:#76520b;margin:10px 0}.success{color:var(--green);font-weight:700}.error{color:var(--red);font-weight:700}
+.progress{height:9px;background:#e6edf4;border-radius:20px;overflow:hidden;margin:12px 0}.progress span{display:block;height:100%;background:var(--blue);width:0}
+table{width:100%;border-collapse:collapse;margin-top:10px}th,td{padding:10px;border-bottom:1px solid var(--line);text-align:left;font-size:14px}th{background:#f2f6fa}
+footer{text-align:center;color:var(--muted);padding:24px;font-size:12px}
+@media(max-width:600px){.card{padding:15px}nav button{flex:1}.row{display:block}.row button{margin-top:8px}}
+</style>
+</head>
+<body>
+<header><h1>Haval’s Computer Education</h1><p>ONLINE EXAMINATION PORTAL</p></header>
+<nav>
+<button class="secondary" onclick="showHome()">Home</button>
+<button class="secondary" onclick="showStudent()">Student Test</button>
+<button class="secondary" onclick="showAdminLogin()">Admin Panel</button>
+</nav>
+<main>
+<section id="home" class="card">
+<h2>Welcome to Online Test Portal</h2>
+<p>सराव करा, परीक्षा द्या आणि आपला निकाल त्वरित पहा.</p>
+<div class="grid">
+<button class="tile" onclick="showStudent()"><h3>📘 Practice Mode</h3><span class="small">प्रश्न सोडवा आणि लगेच योग्य उत्तर पाहा.</span></button>
+<button class="tile" onclick="showStudent()"><h3>📝 Exam Mode</h3><span class="small">वेळ मर्यादेसह परीक्षा द्या.</span></button>
+<button class="tile" onclick="showAdminLogin()"><h3>⚙️ Admin Panel</h3><span class="small">विषय आणि प्रश्न व्यवस्थापित करा.</span></button>
+</div>
+<div class="notice">टीप: ही पहिली स्थानिक आवृत्ती आहे. माहिती या ब्राउजरमध्ये सेव्ह होते; दुसऱ्या संगणकावर आपोआप दिसणार नाही.</div>
+</section>
+
+<section id="student" class="card hidden">
+<h2>Student Test</h2>
+<div id="setup">
+<label>विद्यार्थ्याचे नाव</label><input id="studentName" placeholder="पूर्ण नाव लिहा">
+<div class="row">
+<div><label>Mode निवडा</label><select id="mode"><option value="practice">Practice Mode</option><option value="exam">Exam Mode</option></select></div>
+<div><label>Topic / Set निवडा</label><select id="topicSelect"></select></div>
+</div>
+<p class="small" id="setInfo"></p>
+<button onclick="startTest()">Start Test</button>
+</div>
+<div id="testArea" class="hidden">
+<div class="row"><span class="pill" id="testMode"></span><span class="pill" id="counter"></span><span class="pill" id="timer"></span></div>
+<div class="progress"><span id="progressBar"></span></div>
+<h3 id="questionText"></h3><div id="options"></div>
+<div id="feedback" class="small"></div>
+<div class="row"><button class="secondary" id="prevBtn" onclick="moveQuestion(-1)">Previous</button><button id="nextBtn" onclick="moveQuestion(1)">Next</button><button class="danger hidden" id="finishBtn" onclick="finishTest()">Submit Test</button></div>
+</div>
+<div id="resultArea" class="hidden"></div>
+</section>
+
+<section id="adminLogin" class="card hidden">
+<h2>Admin Login</h2><p class="small">पहिल्यांदा वापरताना Default PIN: <b>1234</b>. Login झाल्यावर PIN बदला.</p>
+<label>Admin PIN</label><input id="adminPin" type="password" placeholder="PIN">
+<button onclick="adminLogin()">Login</button><p id="loginMsg" class="error"></p>
+</section>
+
+<section id="admin" class="card hidden">
+<div class="row"><h2>Admin Panel</h2><button class="secondary" onclick="changePin()">Change PIN</button></div>
+<div class="grid">
+<div><label>नवीन Topic / Set</label><input id="newTopic" placeholder="उदा. MS-CIT Set 1"><button style="margin-top:8px" onclick="addTopic()">Add Topic</button></div>
+<div><label>Exam वेळ (मिनिटे)</label><input id="examMinutes" type="number" min="1" value="30"><p class="small">सर्व Exam Mode टेस्टसाठी वेळ.</p></div>
+</div>
+<hr style="border:0;border-top:1px solid var(--line);margin:20px 0">
+<h3>प्रश्न तयार करा</h3>
+<label>Topic / Set</label><select id="adminTopic"></select>
+<label>प्रश्न</label><textarea id="qText" placeholder="प्रश्न लिहा"></textarea>
+<div class="grid">
+<div><label>Option A</label><input id="opt0"></div><div><label>Option B</label><input id="opt1"></div>
+<div><label>Option C</label><input id="opt2"></div><div><label>Option D</label><input id="opt3"></div>
+</div>
+<div class="row"><div><label>योग्य उत्तर</label><select id="correct"><option value="0">A</option><option value="1">B</option><option value="2">C</option><option value="3">D</option></select></div><div><label>स्पष्टीकरण (ऐच्छिक)</label><input id="explanation" placeholder="योग्य उत्तराचे कारण"></div></div>
+<button onclick="addQuestion()">Save Question</button>
+<h3 style="margin-top:25px">Topic नुसार प्रश्न</h3><div id="questionList"></div>
+<div class="row" style="margin-top:18px"><button class="secondary" onclick="exportData()">Export Backup</button><label class="secondary" style="padding:11px;border-radius:9px;text-align:center;cursor:pointer">Import Backup<input type="file" accept=".json" style="display:none" onchange="importData(event)"></label><button class="danger" onclick="resetData()">Reset All Data</button></div>
+<h3 style="margin-top:25px">विद्यार्थ्यांचे निकाल</h3><div id="resultsList"></div>
+</section>
+</main>
+<footer>© Haval’s Computer Education | Online Test Portal</footer>
+<script>
+const KEY='haval_test_portal_v1';
+const starter={pin:'1234',minutes:30,topics:[{id:'demo',name:'Demo – Computer Basics'}],questions:[
+{id:1,topic:'demo',text:'CPU चे पूर्ण नाव काय आहे?',options:['Central Processing Unit','Computer Personal Unit','Central Program Utility','Control Processing User'],correct:0,explanation:'CPU म्हणजे Central Processing Unit.'},
+{id:2,topic:'demo',text:'खालीलपैकी Input Device कोणते?',options:['Monitor','Printer','Keyboard','Speaker'],correct:2,explanation:'Keyboard द्वारे संगणकात माहिती दिली जाते.'},
+{id:3,topic:'demo',text:'MS Word चा उपयोग कशासाठी होतो?',options:['चित्रफीत पाहण्यासाठी','Document तयार करण्यासाठी','गणिती गणनेसाठीच','वेबसाइट होस्ट करण्यासाठी'],correct:1,explanation:'MS Word हे Word Processing Software आहे.'}
+],results:[]};
+let db=load(),active=[],answers={},index=0,mode='practice',student='',remaining=0,tick=null,locked={};
+function load(){try{return JSON.parse(localStorage.getItem(KEY))||structuredClone(starter)}catch(e){return JSON.parse(JSON.stringify(starter))}}
+function save(){localStorage.setItem(KEY,JSON.stringify(db))}
+function el(id){return document.getElementById(id)}
+function hideAll(){['home','student','adminLogin','admin'].forEach(x=>el(x).classList.add('hidden'))}
+function showHome(){hideAll();el('home').classList.remove('hidden')}
+function showStudent(){hideAll();el('student').classList.remove('hidden');el('setup').classList.remove('hidden');el('testArea').classList.add('hidden');el('resultArea').classList.add('hidden');fillTopics()}
+function showAdminLogin(){hideAll();el('adminLogin').classList.remove('hidden');el('adminPin').value='';el('loginMsg').textContent=''}
+function fillTopics(){el('topicSelect').innerHTML=db.topics.map(t=>`<option value="${t.id}">${esc(t.name)} (${db.questions.filter(q=>q.topic===t.id).length})</option>`).join('');el('adminTopic').innerHTML=db.topics.map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join('');el('setInfo').textContent=db.questions.length+' प्रश्न उपलब्ध आहेत.'}
+function adminLogin(){if(el('adminPin').value===db.pin){hideAll();el('admin').classList.remove('hidden');renderAdmin()}else el('loginMsg').textContent='PIN चुकीचा आहे.'}
+function changePin(){let p=prompt('नवीन Admin PIN (किमान 4 अक्षरे/अंक):');if(p&&p.length>=4){db.pin=p;save();alert('PIN बदलला.')}else if(p)alert('PIN किमान 4 अक्षरांचा असावा.')}
+function addTopic(){let n=el('newTopic').value.trim();if(!n)return alert('Topic चे नाव लिहा.');db.topics.push({id:'t'+Date.now(),name:n});el('newTopic').value='';save();renderAdmin()}
+function addQuestion(){let topic=el('adminTopic').value,text=el('qText').value.trim(),opts=[0,1,2,3].map(i=>el('opt'+i).value.trim());if(!topic||!text||opts.some(x=>!x))return alert('प्रश्न आणि चारही पर्याय भरा.');db.questions.push({id:Date.now(),topic,text,options:opts,correct:Number(el('correct').value),explanation:el('explanation').value.trim()});['qText','opt0','opt1','opt2','opt3','explanation'].forEach(x=>el(x).value='');save();renderAdmin();alert('प्रश्न सेव्ह झाला.')}
+function renderAdmin(){fillTopics();el('examMinutes').value=db.minutes;el('questionList').innerHTML=db.topics.map(t=>{let qs=db.questions.filter(q=>q.topic===t.id);return `<div class="card"><b>${esc(t.name)}</b> — ${qs.length} प्रश्न <button class="danger" onclick="deleteTopic('${t.id}')">Delete Topic</button><ol>${qs.map(q=>`<li>${esc(q.text)} <button class="secondary" onclick="deleteQuestion(${q.id})">Delete</button></li>`).join('')}</ol></div>`}).join('');el('resultsList').innerHTML=db.results.length?`<table><tr><th>विद्यार्थी</th><th>Topic</th><th>Mode</th><th>गुण</th><th>दिनांक</th></tr>${db.results.slice().reverse().map(r=>`<tr><td>${esc(r.student)}</td><td>${esc(r.topic)}</td><td>${r.mode}</td><td>${r.score}/${r.total}</td><td>${esc(r.date)}</td></tr>`).join('')}</table>`:'अजून निकाल उपलब्ध नाहीत.'}
+function deleteQuestion(id){if(confirm('हा प्रश्न Delete करायचा?')){db.questions=db.questions.filter(q=>q.id!==id);save();renderAdmin()}}
+function deleteTopic(id){if(!confirm('हा Topic आणि त्यातील प्रश्न Delete करायचे?'))return;db.topics=db.topics.filter(t=>t.id!==id);db.questions=db.questions.filter(q=>q.topic!==id);save();renderAdmin()}
+function startTest(){student=el('studentName').value.trim();if(!student)return alert('विद्यार्थ्याचे नाव लिहा.');let topic=el('topicSelect').value;active=db.questions.filter(q=>q.topic===topic);if(!active.length)return alert('या Topic मध्ये प्रश्न नाहीत. Admin Panel मधून प्रश्न जोडा.');mode=el('mode').value;answers={};locked={};index=0;el('setup').classList.add('hidden');el('resultArea').classList.add('hidden');el('testArea').classList.remove('hidden');el('testMode').textContent=mode==='practice'?'Practice Mode':'Exam Mode';if(mode==='exam'){remaining=Math.max(1,Number(db.minutes)||30)*60;updateTimer();tick=setInterval(()=>{remaining--;updateTimer();if(remaining<=0)finishTest(true)},1000)}else el('timer').textContent='Untimed';renderQuestion()}
+function updateTimer(){el('timer').textContent='Time: '+String(Math.floor(remaining/60)).padStart(2,'0')+':'+String(remaining%60).padStart(2,'0')}
+function renderQuestion(){let q=active[index];el('counter').textContent=`Question ${index+1} / ${active.length}`;el('questionText').textContent=q.text;el('options').innerHTML=q.options.map((o,i)=>`<button class="option ${answers[index]===i?'selected':''} ${mode==='practice'&&locked[index]&&i===q.correct?'correct':''} ${mode==='practice'&&locked[index]&&answers[index]===i&&i!==q.correct?'wrong':''}" onclick="choose(${i})">${'ABCD'[i]}. ${esc(o)}</button>`).join('');el('feedback').textContent=mode==='practice'&&locked[index]?(answers[index]===q.correct?'बरोबर उत्तर! ':'चुकीचे उत्तर. ')+(q.explanation||'योग्य उत्तर: '+q.options[q.correct]):'';el('prevBtn').disabled=index===0;el('nextBtn').classList.toggle('hidden',index===active.length-1);el('finishBtn').classList.toggle('hidden',mode!=='exam'&&index!==active.length-1);el('progressBar').style.width=((index+1)/active.length*100)+'%';if(mode==='practice'&&index===active.length-1)el('finishBtn').classList.remove('hidden')}
+function choose(i){if(mode==='practice'&&locked[index])return;answers[index]=i;if(mode==='practice')locked[index]=true;renderQuestion()}
+function moveQuestion(d){index=Math.max(0,Math.min(active.length-1,index+d));renderQuestion()}
+function finishTest(auto=false){if(!active.length)return;if(tick){clearInterval(tick);tick=null}let score=active.reduce((s,q,i)=>s+(answers[i]===q.correct?1:0),0);let topic=db.topics.find(t=>t.id===active[0].topic)?.name||'Topic';let result={student,topic,mode:mode==='exam'?'Exam':'Practice',score,total:active.length,date:new Date().toLocaleString('en-IN')};db.results.push(result);save();el('testArea').classList.add('hidden');el('resultArea').classList.remove('hidden');el('resultArea').innerHTML=`<h2>Test Result</h2><p>${auto?'वेळ संपली. ':''}विद्यार्थी: <b>${esc(student)}</b></p><h2 style="font-size:32px">${score} / ${active.length}</h2><p class="success">${Math.round(score/active.length*100)}% गुण</p><p>Topic: ${esc(topic)} | Mode: ${result.mode}</p><button onclick="showStudent()">Back to Test</button> <button class="secondary" onclick="showHome()">Home</button>`}
+function exportData(){let blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='haval-test-backup.json';a.click();URL.revokeObjectURL(a.href)}
+function importData(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let d=JSON.parse(r.result);if(!d.topics||!d.questions||!d.results)throw 0;db=d;save();renderAdmin();alert('Backup Import झाला.')}catch(x){alert('ही योग्य Backup JSON फाइल नाही.')}};r.readAsText(f)}
+function resetData(){if(confirm('सर्व प्रश्न, Topics आणि निकाल Delete होतील. खात्री आहे?')){db=JSON.parse(JSON.stringify(starter));save();renderAdmin()}}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+fillTopics();showHome();
+</script>
+</body></html>

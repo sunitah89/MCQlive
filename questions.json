@@ -1,5 +1,24 @@
 {
-  "topics": [],
-  "questions": [],
-  "results": []
+  "minutes": 30,
+  "topics": [
+    {
+      "id": "t1796281501092",
+      "name": "MS-CIT"
+    }
+  ],
+  "questions": [
+    {
+      "id": 1796281517468,
+      "topic": "t1796281501092",
+      "text": "Which component is known as the brain of a computer?",
+      "options": [
+        "Monitor",
+        "CPU",
+        "Keyboard",
+        "Mouse"
+      ],
+      "correct": 1,
+      "explanation": ""
+    }
+  ]
 }

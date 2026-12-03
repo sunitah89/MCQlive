@@ -42,7 +42,7 @@ footer{text-align:center;color:var(--muted);padding:24px;font-size:12px}
 <button class="tile" onclick="showStudent()"><h3>📝 Exam Mode</h3><span class="small">वेळ मर्यादेसह परीक्षा द्या.</span></button>
 <button class="tile" onclick="showAdminLogin()"><h3>⚙️ Admin Panel</h3><span class="small">विषय आणि प्रश्न व्यवस्थापित करा.</span></button>
 </div>
-<div class="notice">प्रश्न व Topics GitHub वर सेव्ह होतील. विद्यार्थ्यांचे निकाल या ब्राउजरमध्येच राहतील.</div>
+<div class="notice">प्रश्न GitHub वर आणि विद्यार्थ्यांचे निकाल Google Sheets मध्ये सेव्ह होतील.</div>
 </section>
 
 <section id="student" class="card hidden">
@@ -67,13 +67,13 @@ footer{text-align:center;color:var(--muted);padding:24px;font-size:12px}
 </section>
 
 <section id="adminLogin" class="card hidden">
-<h2>Admin Login</h2><p class="small">पहिल्यांदा वापरताना Default PIN: <b>1234</b>. Login झाल्यावर PIN बदला.</p>
-<label>Admin PIN</label><input id="adminPin" type="password" placeholder="PIN">
+<h2>Admin Login</h2><p class="small">Admin साठी Apps Script मधील गुप्त MCQ_ADMIN_KEY वापरा. हा पासवर्ड वेबसाइटच्या कोडमध्ये साठवलेला नाही.</p>
+<label>Admin Password</label><input id="adminPin" type="password" placeholder="Admin password">
 <button onclick="adminLogin()">Login</button><p id="loginMsg" class="error"></p>
 </section>
 
 <section id="admin" class="card hidden">
-<div class="row"><h2>Admin Panel</h2><button class="secondary" onclick="changePin()">Change PIN</button></div>
+<div class="row"><h2>Admin Panel</h2><button class="secondary" onclick="logoutAdmin()">Logout</button></div>
   <div class="notice">GitHub Sync: प्रश्न सर्व विद्यार्थ्यांना दिसण्यासाठी GitHub वर पाठवा.</div>
   <label>Sync Key (Apps Script मधील MCQ_ADMIN_KEY)</label>
   <input id="syncKey" type="password" placeholder="तुमची Sync Key येथे टाका">
@@ -126,17 +126,21 @@ async function loadRemoteQuestions(){
     }
   }catch(err){console.log('Remote questions not available yet',err)}
 }
-function syncGitHubIfKey(){if(el('syncKey')&&el('syncKey').value.trim())syncGitHub()}
+function postBackend(fields){
+  const form=el('githubSyncForm');
+  Object.keys(fields).forEach(k=>{if(form.elements[k])form.elements[k].value=fields[k]});
+  form.submit();
+}
 function syncGitHub(){
   const key=el('syncKey').value.trim();
-  if(!key){alert('Sync Key टाका.');return}
+  if(!key){alert('Admin password पुन्हा टाका.');return}
   const payload={minutes:Number(el('examMinutes').value)||db.minutes,topics:db.topics,questions:db.questions};
-  const form=el('githubSyncForm');
-  form.elements.key.value=key;
-  form.elements.payload.value=JSON.stringify(payload);
-  el('syncStatus').textContent='GitHub वर पाठवत आहे...';
-  form.submit();
-  setTimeout(()=>{el('syncStatus').textContent='Request पाठवली. GitHub Repository मध्ये questions.json तपासा. फाईल दिसेपर्यंत यशस्वी झाले असे समजू नका.';},2500);
+  el('syncStatus').textContent='GitHub वर सेव्ह करण्याची विनंती पाठवत आहे...';
+  postBackend({key,action:'saveQuestions',payload:JSON.stringify(payload)});
+  setTimeout(()=>{el('syncStatus').textContent='विनंती पाठवली. GitHub मधील questions.json उघडून बदल तपासा. फाईल बदलल्याशिवाय Save यशस्वी झाले असे समजू नका.';},1800);
+}
+function sendStudentResult(r){
+  postBackend({key:'',action:'saveResult',student:r.student,topic:r.topic,mode:r.mode,score:String(r.score),total:String(r.total),date:r.date});
 }
 function el(id){return document.getElementById(id)}
 function hideAll(){['home','student','adminLogin','admin'].forEach(x=>el(x).classList.add('hidden'))}
@@ -144,19 +148,19 @@ function showHome(){hideAll();el('home').classList.remove('hidden')}
 function showStudent(){hideAll();el('student').classList.remove('hidden');el('setup').classList.remove('hidden');el('testArea').classList.add('hidden');el('resultArea').classList.add('hidden');fillTopics()}
 function showAdminLogin(){hideAll();el('adminLogin').classList.remove('hidden');el('adminPin').value='';el('loginMsg').textContent=''}
 function fillTopics(){el('topicSelect').innerHTML=db.topics.map(t=>`<option value="${t.id}">${esc(t.name)} (${db.questions.filter(q=>q.topic===t.id).length})</option>`).join('');el('adminTopic').innerHTML=db.topics.map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join('');el('setInfo').textContent=db.questions.length+' प्रश्न उपलब्ध आहेत.'}
-function adminLogin(){if(el('adminPin').value===db.pin){hideAll();el('admin').classList.remove('hidden');renderAdmin()}else el('loginMsg').textContent='PIN चुकीचा आहे.'}
-function changePin(){let p=prompt('नवीन Admin PIN (किमान 4 अक्षरे/अंक):');if(p&&p.length>=4){db.pin=p;save();alert('PIN बदलला.')}else if(p)alert('PIN किमान 4 अक्षरांचा असावा.')}
-function addTopic(){let n=el('newTopic').value.trim();if(!n)return alert('Topic चे नाव लिहा.');db.topics.push({id:'t'+Date.now(),name:n});el('newTopic').value='';save();renderAdmin();syncGitHubIfKey()}
-function addQuestion(){let topic=el('adminTopic').value,text=el('qText').value.trim(),opts=[0,1,2,3].map(i=>el('opt'+i).value.trim());if(!topic||!text||opts.some(x=>!x))return alert('प्रश्न आणि चारही पर्याय भरा.');db.questions.push({id:Date.now(),topic,text,options:opts,correct:Number(el('correct').value),explanation:el('explanation').value.trim()});['qText','opt0','opt1','opt2','opt3','explanation'].forEach(x=>el(x).value='');save();renderAdmin();syncGitHubIfKey();alert('प्रश्न स्थानिकरीत्या सेव्ह झाला. GitHub Sync साठी बटण दाबा.')}
-function renderAdmin(){fillTopics();el('examMinutes').value=db.minutes;el('questionList').innerHTML=db.topics.map(t=>{let qs=db.questions.filter(q=>q.topic===t.id);return `<div class="card"><b>${esc(t.name)}</b> — ${qs.length} प्रश्न <button class="danger" onclick="deleteTopic('${t.id}')">Delete Topic</button><ol>${qs.map(q=>`<li>${esc(q.text)} <button class="secondary" onclick="deleteQuestion(${q.id})">Delete</button></li>`).join('')}</ol></div>`}).join('');el('resultsList').innerHTML=db.results.length?`<table><tr><th>विद्यार्थी</th><th>Topic</th><th>Mode</th><th>गुण</th><th>दिनांक</th></tr>${db.results.slice().reverse().map(r=>`<tr><td>${esc(r.student)}</td><td>${esc(r.topic)}</td><td>${r.mode}</td><td>${r.score}/${r.total}</td><td>${esc(r.date)}</td></tr>`).join('')}</table>`:'अजून निकाल उपलब्ध नाहीत.'}
-function deleteQuestion(id){if(confirm('हा प्रश्न Delete करायचा?')){db.questions=db.questions.filter(q=>q.id!==id);save();renderAdmin();syncGitHubIfKey()}}
-function deleteTopic(id){if(!confirm('हा Topic आणि त्यातील प्रश्न Delete करायचे?'))return;db.topics=db.topics.filter(t=>t.id!==id);db.questions=db.questions.filter(q=>q.topic!==id);save();renderAdmin();syncGitHubIfKey()}
+function adminLogin(){const p=el('adminPin').value.trim();if(!p){el('loginMsg').textContent='Admin password टाका.';return;}el('syncKey').value=p;hideAll();el('admin').classList.remove('hidden');renderAdmin();el('loginMsg').textContent=''}
+function logoutAdmin(){el('syncKey').value='';showHome()}
+function addTopic(){let n=el('newTopic').value.trim();if(!n)return alert('Topic चे नाव लिहा.');db.topics.push({id:'t'+Date.now(),name:n});el('newTopic').value='';save();renderAdmin()}
+function addQuestion(){let topic=el('adminTopic').value,text=el('qText').value.trim(),opts=[0,1,2,3].map(i=>el('opt'+i).value.trim());if(!topic||!text||opts.some(x=>!x))return alert('प्रश्न आणि चारही पर्याय भरा.');db.questions.push({id:Date.now(),topic,text,options:opts,correct:Number(el('correct').value),explanation:el('explanation').value.trim()});['qText','opt0','opt1','opt2','opt3','explanation'].forEach(x=>el(x).value='');save();renderAdmin();alert('प्रश्न स्थानिकरीत्या सेव्ह झाला. GitHub Sync साठी बटण दाबा.')}
+function renderAdmin(){fillTopics();el('examMinutes').value=db.minutes;el('questionList').innerHTML=db.topics.map(t=>{let qs=db.questions.filter(q=>q.topic===t.id);return `<div class="card"><b>${esc(t.name)}</b> — ${qs.length} प्रश्न <button class="danger" onclick="deleteTopic('${t.id}')">Delete Topic</button><ol>${qs.map(q=>`<li>${esc(q.text)} <button class="secondary" onclick="deleteQuestion(${q.id})">Delete</button></li>`).join('')}</ol></div>`}).join('');el('resultsList').innerHTML=db.results.length?`<table><tr><th>विद्यार्थी</th><th>Topic</th><th>Mode</th><th>गुण</th><th>दिनांक</th></tr>${db.results.slice().reverse().map(r=>`<tr><td>${esc(r.student)}</td><td>${esc(r.topic)}</td><td>${r.mode}</td><td>${r.score}/${r.total}</td><td>${esc(r.date)}</td></tr>`).join('')}</table>`:'निकाल Google Sheets मध्ये साठवले जातात. Admin साठी Sheets लिंक Apps Script मधून मिळेल.'}
+function deleteQuestion(id){if(confirm('हा प्रश्न Delete करायचा?')){db.questions=db.questions.filter(q=>q.id!==id);save();renderAdmin()}}
+function deleteTopic(id){if(!confirm('हा Topic आणि त्यातील प्रश्न Delete करायचे?'))return;db.topics=db.topics.filter(t=>t.id!==id);db.questions=db.questions.filter(q=>q.topic!==id);save();renderAdmin()}
 function startTest(){student=el('studentName').value.trim();if(!student)return alert('विद्यार्थ्याचे नाव लिहा.');let topic=el('topicSelect').value;active=db.questions.filter(q=>q.topic===topic);if(!active.length)return alert('या Topic मध्ये प्रश्न नाहीत. Admin Panel मधून प्रश्न जोडा.');mode=el('mode').value;answers={};locked={};index=0;el('setup').classList.add('hidden');el('resultArea').classList.add('hidden');el('testArea').classList.remove('hidden');el('testMode').textContent=mode==='practice'?'Practice Mode':'Exam Mode';if(mode==='exam'){remaining=Math.max(1,Number(db.minutes)||30)*60;updateTimer();tick=setInterval(()=>{remaining--;updateTimer();if(remaining<=0)finishTest(true)},1000)}else el('timer').textContent='Untimed';renderQuestion()}
 function updateTimer(){el('timer').textContent='Time: '+String(Math.floor(remaining/60)).padStart(2,'0')+':'+String(remaining%60).padStart(2,'0')}
 function renderQuestion(){let q=active[index];el('counter').textContent=`Question ${index+1} / ${active.length}`;el('questionText').textContent=q.text;el('options').innerHTML=q.options.map((o,i)=>`<button class="option ${answers[index]===i?'selected':''} ${mode==='practice'&&locked[index]&&i===q.correct?'correct':''} ${mode==='practice'&&locked[index]&&answers[index]===i&&i!==q.correct?'wrong':''}" onclick="choose(${i})">${'ABCD'[i]}. ${esc(o)}</button>`).join('');el('feedback').textContent=mode==='practice'&&locked[index]?(answers[index]===q.correct?'बरोबर उत्तर! ':'चुकीचे उत्तर. ')+(q.explanation||'योग्य उत्तर: '+q.options[q.correct]):'';el('prevBtn').disabled=index===0;el('nextBtn').classList.toggle('hidden',index===active.length-1);el('finishBtn').classList.toggle('hidden',mode!=='exam'&&index!==active.length-1);el('progressBar').style.width=((index+1)/active.length*100)+'%';if(mode==='practice'&&index===active.length-1)el('finishBtn').classList.remove('hidden')}
 function choose(i){if(mode==='practice'&&locked[index])return;answers[index]=i;if(mode==='practice')locked[index]=true;renderQuestion()}
 function moveQuestion(d){index=Math.max(0,Math.min(active.length-1,index+d));renderQuestion()}
-function finishTest(auto=false){if(!active.length)return;if(tick){clearInterval(tick);tick=null}let score=active.reduce((s,q,i)=>s+(answers[i]===q.correct?1:0),0);let topic=db.topics.find(t=>t.id===active[0].topic)?.name||'Topic';let result={student,topic,mode:mode==='exam'?'Exam':'Practice',score,total:active.length,date:new Date().toLocaleString('en-IN')};db.results.push(result);save();el('testArea').classList.add('hidden');el('resultArea').classList.remove('hidden');el('resultArea').innerHTML=`<h2>Test Result</h2><p>${auto?'वेळ संपली. ':''}विद्यार्थी: <b>${esc(student)}</b></p><h2 style="font-size:32px">${score} / ${active.length}</h2><p class="success">${Math.round(score/active.length*100)}% गुण</p><p>Topic: ${esc(topic)} | Mode: ${result.mode}</p><button onclick="showStudent()">Back to Test</button> <button class="secondary" onclick="showHome()">Home</button>`}
+function finishTest(auto=false){if(!active.length)return;if(tick){clearInterval(tick);tick=null}let score=active.reduce((s,q,i)=>s+(answers[i]===q.correct?1:0),0);let topic=db.topics.find(t=>t.id===active[0].topic)?.name||'Topic';let result={student,topic,mode:mode==='exam'?'Exam':'Practice',score,total:active.length,date:new Date().toLocaleString('en-IN')};db.results.push(result);save();sendStudentResult(result);el('testArea').classList.add('hidden');el('resultArea').classList.remove('hidden');el('resultArea').innerHTML=`<h2>Test Result</h2><p>${auto?'वेळ संपली. ':''}विद्यार्थी: <b>${esc(student)}</b></p><h2 style="font-size:32px">${score} / ${active.length}</h2><p class="success">${Math.round(score/active.length*100)}% गुण</p><p>Topic: ${esc(topic)} | Mode: ${result.mode}</p><button onclick="showStudent()">Back to Test</button> <button class="secondary" onclick="showHome()">Home</button>`}
 function exportData(){let blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='haval-test-backup.json';a.click();URL.revokeObjectURL(a.href)}
 function importData(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let d=JSON.parse(r.result);if(!d.topics||!d.questions||!d.results)throw 0;db=d;save();renderAdmin();alert('Backup Import झाला.')}catch(x){alert('ही योग्य Backup JSON फाइल नाही.')}};r.readAsText(f)}
 function resetData(){if(confirm('सर्व प्रश्न, Topics आणि निकाल Delete होतील. खात्री आहे?')){db=JSON.parse(JSON.stringify(starter));save();renderAdmin()}}

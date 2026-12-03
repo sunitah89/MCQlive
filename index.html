@@ -80,9 +80,21 @@ footer{text-align:center;color:var(--muted);padding:24px;font-size:12px}
   <button class="secondary" onclick="syncGitHub()">GitHub वर प्रश्न सेव्ह करा</button>
   <p id="syncStatus" class="small"></p>
   <iframe name="githubSyncFrame" id="githubSyncFrame" style="display:none"></iframe>
-  <form id="githubSyncForm" method="POST" target="githubSyncFrame" action="https://script.google.com/macros/s/AKfycbyafwdVlkVr_fhTGYtkpGNOqtkrFGN1PdOZm_I30Pz56ZkwpRnlX8Ft896isXSkEpTR/exec" style="display:none">
-    <input name="key"><textarea name="payload"></textarea>
-  </form>
+ <form id="githubSyncForm"
+      method="POST"
+      target="githubSyncFrame"
+      action="https://script.google.com/macros/s/AKfycbyafwdVlkVr_fhTGYtkpGNOqtkrFGN1PdOZm_I30Pz56ZkwpRnlX8Ft896isXSkEpTR/exec"
+      style="display:none">
+  <input name="key">
+  <input name="action">
+  <textarea name="payload"></textarea>
+  <input name="student">
+  <input name="topic">
+  <input name="mode">
+  <input name="score">
+  <input name="total">
+  <input name="date">
+</form>
 <div class="grid">
 <div><label>नवीन Topic / Set</label><input id="newTopic" placeholder="उदा. MS-CIT Set 1"><button style="margin-top:8px" onclick="addTopic()">Add Topic</button></div>
 <div><label>Exam वेळ (मिनिटे)</label><input id="examMinutes" type="number" min="1" value="30"><p class="small">सर्व Exam Mode टेस्टसाठी वेळ.</p></div>

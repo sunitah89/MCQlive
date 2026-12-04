@@ -22,5 +22,84 @@
       "name": "MS-CIT ON CET"
     }
   ],
-  "questions": []
+  "questions": [
+    {
+      "id": 1796376749407,
+      "topic": "t1796376383510",
+      "text": "Which component is known as the brain of a computer?",
+      "options": [
+        "Monitor",
+        "CPU",
+        "Keyboard",
+        "Mouse"
+      ],
+      "correct": 1,
+      "explanation": ""
+    },
+    {
+      "id": 1796376811262,
+      "topic": "t1796376383510",
+      "text": "Which technology allows wireless communication between devices over short distances?",
+      "options": [
+        "Bluetooth",
+        "HDMI",
+        "USB",
+        "VGA"
+      ],
+      "correct": 0,
+      "explanation": ""
+    },
+    {
+      "id": 1796376852182,
+      "topic": "t1796376383510",
+      "text": "What is the main purpose of cloud computing?",
+      "options": [
+        "To increase screen brightness",
+        "To store and access data over the internet",
+        "To clean computer hardware",
+        "To print documents"
+      ],
+      "correct": 1,
+      "explanation": ""
+    },
+    {
+      "id": 1796376888694,
+      "topic": "t1796376383510",
+      "text": "Which of the following is an AI-powered voice assistant?",
+      "options": [
+        "Siri",
+        "Notepad",
+        "Paint",
+        "Calculator"
+      ],
+      "correct": 0,
+      "explanation": ""
+    },
+    {
+      "id": 1796376919974,
+      "topic": "t1796376383510",
+      "text": "Which keyboard layout is commonly used for English typing?",
+      "options": [
+        "AZERTY",
+        "QWERTY",
+        "DVORAK",
+        "ABCDEF"
+      ],
+      "correct": 1,
+      "explanation": ""
+    },
+    {
+      "id": 1796377111086,
+      "topic": "t1796376383510",
+      "text": "What is the ideal position of fingers for touch typing?",
+      "options": [
+        "Number row",
+        "Home row",
+        "Function row",
+        "Arrow keys"
+      ],
+      "correct": 3,
+      "explanation": ""
+    }
+  ]
 }
